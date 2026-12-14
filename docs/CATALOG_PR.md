@@ -13,7 +13,7 @@ Adds `guardrails`, a community plugin from https://github.com/eddiemessiah/herme
 
 **Hermes surfaces used.** `pre_tool_call` (block / approve directives; approval goes through `request_tool_approval`, scoped per payment with `rule_key`, so "always" never whitelists future spends, and unattended runs fail closed), `post_tool_call`, `ctx.register_tool` (3 tools), `ctx.register_command` (`/guardrails`), `ctx.register_cli_command` (`hermes guardrails`), `ctx.register_skill`, `plugin_data_dir`, `config_schema` with one `secret` field read via `agent.secret_scope.get_secret`. No core overrides, no middleware.
 
-**Validation.** `hermes plugins validate` passes (all checks, security scan safe). 46 unit tests pass. Verified end to end in a real Hermes CLI session (Hermes ed1afb0): overspend blocked, approval prompt shown and answered, duplicate retry returned the original receipt, audit chain verified. Screenshots are in the entry.
+**Validation.** `hermes plugins validate` passes (all checks, security scan safe). 49 unit tests pass. Verified end to end in a real Hermes CLI session (Hermes ed1afb0): overspend blocked, approval prompt shown and answered, duplicate retry returned the original receipt, audit chain verified. Screenshots are in the entry.
 
 **Disclosure (rule 13).**
 - The `pre_tool_call` hook sees every tool call but acts only on `guardrails_pay` and tools listed in `guarded_tools`.

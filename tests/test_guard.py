@@ -207,3 +207,39 @@ def test_parallel_handlers_charge_once(env):
     [t.start() for t in ts]
     [t.join() for t in ts]
     assert b.calls == 1 and sum(1 for r in out if r.get("ok") and not r.get("duplicate")) == 1
+
+
+def test_denied_payment_releases_reservation_at_once(env):
+    g, b, _, _ = env
+    args = {"payee": "new", "amount": "40", "idempotency_key": "x"}
+    assert g.pre_tool_call("guardrails_pay", args, "s")["action"] == "approve"
+    assert g.ledger.totals()["total"] == 4000
+    # Hermes emits post_tool_call with an error result when the approval is denied; the handler never ran.
+    g.post_tool_call("guardrails_pay", args, json.dumps({"error": "denied"}))
+    assert g.ledger.totals()["total"] == 0 and b.calls == 0
+    assert g.ledger.payment(g.build_request("guardrails_pay", args, g.config()).key)["status"] == "released"
+    assert g.ledger.entries(1)[0]["event"] == "reservation_released"
+    assert g.ledger.verify()["ok"]
+    # the same payment can be asked for again and approved
+    assert g.pre_tool_call("guardrails_pay", args, "s")["action"] == "approve"
+    assert g.pay(args)["ok"] and b.calls == 1
+
+
+def test_completed_payment_is_not_released_by_post_hook(env):
+    g, b, _, _ = env
+    args = {"payee": "acme", "amount": "5", "idempotency_key": "k1"}
+    g.pre_tool_call("guardrails_pay", args, "s")
+    assert g.pay(args)["ok"]
+    g.post_tool_call("guardrails_pay", args, json.dumps({"ok": True}))
+    assert g.ledger.totals()["total"] == 500 and b.calls == 1
+    assert "reservation_released" not in [e["event"] for e in g.ledger.entries(50)]
+
+
+def test_third_party_error_result_is_not_logged_as_approved(env):
+    g, _, _, _ = env
+    args = {"value": "2", "to": "0xabc"}
+    assert g.pre_tool_call("wallet_send", args, "s")["action"] == "approve"
+    g.post_tool_call("wallet_send", args, json.dumps({"error": "denied"}))
+    events = [e["event"] for e in g.ledger.entries(10)]
+    assert "approved" not in events and events[-1] == "failed"
+    assert g.ledger.totals()["total"] == 0

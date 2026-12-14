@@ -184,6 +184,14 @@ class Ledger:
             db.execute("UPDATE payments SET status='settled', result=?, updated=? WHERE key=?", (_canon(result), self._clock(), key))
             self._append(db, "settled", {"key": key, "ref": result.get("id")})
 
+    def release(self, key: str, reason: str) -> bool:
+        """Free a reservation whose payment never ran (approval denied, or blocked by another hook)."""
+        with self.tx() as db:
+            cur = db.execute("UPDATE payments SET status='released', updated=? WHERE key=? AND status='reserved'", (self._clock(), key))
+            if cur.rowcount:
+                self._append(db, "reservation_released", {"key": key, "reason": reason})
+            return bool(cur.rowcount)
+
     def fail(self, key: str, error: str) -> None:
         with self.tx() as db:
             db.execute("UPDATE payments SET status='failed', result=?, updated=? WHERE key=? AND status IN ('reserved','charging')",

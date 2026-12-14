@@ -103,7 +103,7 @@ class Guard:
 
     # -- post_tool_call for third-party guarded tools -----------------------
     def post_tool_call(self, tool_name: str, args: dict, result) -> None:
-        if tool_name == PAY_TOOL or tool_name not in self.guarded_tools():
+        if tool_name not in self.guarded_tools():
             return
         try:
             req = self.build_request(tool_name, args, self.config())
@@ -112,8 +112,12 @@ class Guard:
         row = self.ledger.payment(req.key)
         if not row or row["status"] != "reserved":
             return
-        if row["approved_by"] == "pending":
-            self.ledger.audit("approved", {"key": req.key, "by": "human"})
+        if tool_name == PAY_TOOL:
+            # guardrails_pay claims its reservation before it charges, so a reservation that is still
+            # 'reserved' here means the handler never ran (approval denied or unanswered, or another hook
+            # blocked the call). Release it now instead of holding the daily cap until it expires.
+            self.ledger.release(req.key, "payment did not run")
+            return
         text = result if isinstance(result, str) else json.dumps(result, default=str)
         try:
             parsed = json.loads(text)
@@ -121,9 +125,13 @@ class Guard:
         except Exception:
             failed = False
         if failed:
+            # An error result can mean the approval was denied or the tool itself failed; Hermes does not say
+            # which, so do not record a human approval here. Either way the reservation is freed.
             self.ledger.fail(req.key, "tool reported an error")
-        else:
-            self.ledger.settle(req.key, {"id": None, "tool": tool_name, "summary": text[:200]})
+            return
+        if row["approved_by"] == "pending":
+            self.ledger.audit("approved", {"key": req.key, "by": "human"})
+        self.ledger.settle(req.key, {"id": None, "tool": tool_name, "summary": text[:200]})
 
     # -- read-only views ----------------------------------------------------
     def status(self) -> dict:
