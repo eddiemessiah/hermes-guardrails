@@ -2,7 +2,7 @@ name: guardrails
 version: 0.1.0
 manifest_version: 2
 api_version: 1
-description: Hard spend limits for Hermes, enforced in code before any payment tool runs. Caps, human approval, no double charges, hash-chained audit log, kill switch.
+description: Hard spend limits for Hermes, enforced in code before any payment tool runs. Caps, human approval, no double charges, hash-chained audit log, and a kill switch the model's own tools cannot lift (an agent with terminal access can still unfreeze or change the caps, so keep terminal approvals on).
 author: Edidiong Umana
 license: MIT
 homepage: https://github.com/eddiemessiah/hermes-guardrails

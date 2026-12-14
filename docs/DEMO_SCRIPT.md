@@ -12,7 +12,7 @@ Setup: Hermes with Guardrails enabled, fresh data dir. For a reproducible take, 
 | 0:45-0:55 | Duplicate retry | Second `guardrails_pay` with the same key returns the original receipt | The agent retried. Same idempotency key, so no second charge. |
 | 0:55-1:07 | `/guardrails audit` | blocked, approval_requested, approved, settled, duplicate_prevented, "chain VERIFIED" | Every decision is in a hash-chained log. |
 | 1:07-1:17 | Tamper | Edit one row in SQLite, run `hermes guardrails verify`: "BROKEN at entry 1" | Change history and the chain breaks. |
-| 1:17-1:24 | Kill switch | `/guardrails freeze`, then a payment is blocked | One command freezes all spending. Only a human can unfreeze. |
+| 1:17-1:24 | Kill switch | `/guardrails freeze`, then a payment is blocked | One command freezes all spending. No model tool can lift it; unfreezing is a command the user runs. |
 | 1:24-1:29 | End card | Repo URL, "MIT, mock backend works with zero keys, Stripe test mode optional" | |
 
 Total: 89 seconds. Keep each shot tight; cut typing.

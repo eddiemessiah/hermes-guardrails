@@ -140,7 +140,7 @@ def decide(req: Request, cfg: Config, view: LedgerView) -> Decision:
     """Order matters: kill switch, duplicates, hard blocks, then approval triggers."""
     cur = cfg.currency
     if view.frozen:
-        return Decision("block", "frozen", "Guardrails kill switch is ON. All spending is frozen until a human runs /guardrails unfreeze.")
+        return Decision("block", "frozen", "Guardrails kill switch is ON. All spending is frozen until the user runs /guardrails unfreeze.")
     if view.key_status == "settled":
         return Decision("replay", "duplicate", f"Duplicate of an already-settled payment ({req.key}). No new charge.")
     if view.key_status in ("reserved", "charging"):

@@ -17,7 +17,7 @@ An agent that can pay for things will sooner or later try to overspend, pay some
 | Per-payee daily cap | Stops "split it into five smaller payments" from getting around the limits. |
 | Human approval | Payments over a threshold, or to a payee never paid before, go to Hermes's own approval prompt (Allow once / session / always / Deny). Each approval is scoped to one payment, so "always" never whitelists future spends. Unattended runs (cron, no human) fail closed. |
 | No double charges | Every payment has an idempotency key (yours, or derived from payee + amount + day). A retry returns the original receipt; parallel retries are serialised so exactly one charge happens. |
-| Kill switch | `/guardrails freeze` blocks all guarded spending until a human runs `/guardrails unfreeze`. There is no tool for this, so the model cannot unfreeze itself. |
+| Kill switch | `/guardrails freeze` blocks all guarded spending until someone runs `/guardrails unfreeze`. No model tool can lift it (Guardrails registers none). An agent with terminal access can still run `hermes guardrails unfreeze` or change the caps with `hermes config set`, so keep terminal approvals on. |
 | Tamper-evident audit log | Every decision (blocked, approval asked, approved, settled, duplicate, failed) is appended to a SHA-256 hash chain. Editing or deleting any row is detected by `hermes guardrails verify`. |
 | Guard other plugins | Put other plugins' spending tools behind the same policy with `guarded_tools` (map the amount and payee argument names). |
 | Fails closed | Malformed amounts, bad config, or an internal error block the payment rather than let it through. |
