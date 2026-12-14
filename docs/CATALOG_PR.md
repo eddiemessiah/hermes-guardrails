@@ -1,13 +1,13 @@
-# Catalog PR (prepared, not opened)
+# Catalog PR (NousResearch/hermes-agent #149133)
 
-Target: NousResearch/hermes-agent, branch `add-guardrails-plugin` from a fork, one file: `plugin-catalog/guardrails.yaml` (ready in the local clone at /workspace/hermes-agent, pinned to `d9183978004cfb89f1d71153e6a929f51a5f3bea`).
+Target: NousResearch/hermes-agent, branch `add-guardrails-plugin` from a fork, one file: `plugin-catalog/guardrails.yaml` (pinned to `2407bfb02b58f852ddc8bef11a4d5209a1b15b84`).
 Before opening: make the repo public, re-pin `sha` and screenshot URLs if any commit lands after this one, and run `hermes plugins validate <checkout> --install-deps` at the pin.
 
 ## Title
 plugin-catalog: add guardrails (hard spend limits for payment tools)
 
 ## Body
-Adds `guardrails`, a community plugin from https://github.com/eddiemessiah/hermes-guardrails (I own the repo), pinned at `d9183978004cfb89f1d71153e6a929f51a5f3bea`.
+Adds `guardrails`, a community plugin from https://github.com/eddiemessiah/hermes-guardrails (I own the repo), pinned at `2407bfb02b58f852ddc8bef11a4d5209a1b15b84`.
 
 **What it does.** Enforces spend policy in code before any payment tool runs: per-payment, daily and per-payee caps; Hermes approval for payments over a threshold or to a first-time payee; idempotency keys so retries never double-charge (parallel retries are serialised to one charge); a kill switch the model's own tools cannot lift (an agent with terminal access can still run `hermes guardrails unfreeze` or change the caps, so keep terminal approvals on); and a SHA-256 hash-chained audit log with `hermes guardrails verify`. It ships its own `guardrails_pay` tool and can put other plugins' spending tools behind the same policy via `guarded_tools`. Default backend is a zero-key mock; an optional Stripe test-mode backend refuses live keys.
 
