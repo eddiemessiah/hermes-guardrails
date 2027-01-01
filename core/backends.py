@@ -12,6 +12,17 @@ class BackendError(RuntimeError):
     pass
 
 
+class _NoRedirects(urllib.request.HTTPRedirectHandler):
+    """Refuse every redirect so an authenticated request is never replayed to another URL."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise urllib.error.HTTPError(req.full_url, code, "redirect refused", headers, fp)
+
+
+# Opener that never follows redirects. The default opener would.
+_OPENER = urllib.request.build_opener(_NoRedirects)
+
+
 class MockBackend:
     name = "mock"
 
@@ -46,9 +57,18 @@ class StripeTestBackend:
             "Content-Type": "application/x-www-form-urlencoded",
         })
         try:
-            with urllib.request.urlopen(req, timeout=self._timeout) as resp:
+            with _OPENER.open(req, timeout=self._timeout) as resp:
+                status = getattr(resp, "status", 200)
+                if 300 <= status < 400:
+                    raise BackendError(
+                        f"Stripe test API returned a redirect ({status}); redirects are refused on this authenticated request."
+                    )
                 data = json.loads(resp.read().decode())
         except urllib.error.HTTPError as exc:
+            if 300 <= exc.code < 400:
+                raise BackendError(
+                    f"Stripe test API returned a redirect ({exc.code}); redirects are refused on this authenticated request."
+                ) from None
             try:
                 msg = json.loads(exc.read().decode()).get("error", {}).get("message", "")
             except Exception:
